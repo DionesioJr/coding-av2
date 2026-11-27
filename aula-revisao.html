@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aula de Revisão CODING: 2ª Avaliação</title>
+<style>
+  :root {
+    --bg: #0f172a; --panel: #1e293b; --panel2: #273449; --line: #334155;
+    --text: #e2e8f0; --muted: #94a3b8; --accent: #38bdf8; --accent2: #a78bfa;
+    --ok: #4ade80; --warn: #fbbf24; --bad: #f87171;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: #020617; color: var(--text); overflow: hidden;
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; }
+
+  /* Palco 16:9 fixo (1280x720), escalado para caber na janela */
+  #stage { position: absolute; left: 50%; top: 50%; width: 1280px; height: 720px;
+    transform-origin: center center; background: var(--bg); overflow: hidden;
+    box-shadow: 0 0 60px rgba(0,0,0,.6); }
+  .slide { position: absolute; inset: 0; padding: 56px 72px 64px; display: none; flex-direction: column;
+    background: radial-gradient(1200px 600px at 100% -10%, rgba(56,189,248,.10), transparent 60%), var(--bg); }
+  .slide.active { display: flex; animation: in .35s ease; }
+  @keyframes in { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+
+  .tag { font-size: 15px; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); font-weight: 700; margin-bottom: 8px; }
+  h1 { font-size: 64px; line-height: 1.08; }
+  h2 { font-size: 40px; line-height: 1.15; margin-bottom: 22px; }
+  h3 { font-size: 22px; color: var(--accent2); margin-bottom: 8px; }
+  p, li { font-size: 24px; line-height: 1.45; }
+  ul { padding-left: 28px; } li { margin: 6px 0; }
+  .muted { color: var(--muted); }
+  code { font-family: Consolas, "Cascadia Code", monospace; background: rgba(148,163,184,.16);
+    padding: 1px 7px; border-radius: 6px; font-size: .9em; color: #7dd3fc; }
+  pre { background: #0b1220; border: 1px solid var(--line); border-left: 4px solid var(--accent);
+    border-radius: 10px; padding: 16px 20px; font-size: 20px; line-height: 1.5; overflow: hidden; margin: 8px 0; }
+  pre code { background: none; padding: 0; color: #e2e8f0; font-size: 1em; }
+  .k { color: #c084fc; } .s { color: #86efac; } .c { color: #64748b; } .f { color: #7dd3fc; } .n { color: #fbbf24; }
+
+  .cols { display: grid; gap: 24px; flex: 1; min-height: 0; }
+  .c2 { grid-template-columns: 1fr 1fr; } .c3 { grid-template-columns: repeat(3, 1fr); }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px 22px; }
+  .card p, .card li { font-size: 21px; }
+  .card.ok { border-color: rgba(74,222,128,.5); } .card.bad { border-color: rgba(248,113,113,.5); }
+  .tip, .warn, .qref { border-radius: 12px; padding: 12px 18px; font-size: 20px; margin-top: 12px; line-height: 1.4; }
+  .tip { background: rgba(56,189,248,.12); border: 1px solid rgba(56,189,248,.4); }
+  .warn { background: rgba(251,191,36,.12); border: 1px solid rgba(251,191,36,.45); }
+  .qref { margin-top: auto; background: transparent; border: 1px dashed var(--line); color: var(--muted); font-size: 18px; padding: 8px 14px; }
+  .qref b { color: var(--accent); }
+
+  table { border-collapse: collapse; width: 100%; font-size: 21px; }
+  th, td { padding: 9px 14px; border-bottom: 1px solid var(--line); text-align: left; }
+  th { color: var(--accent); font-size: 17px; text-transform: uppercase; letter-spacing: .08em; }
+
+  .flow { display: flex; align-items: center; gap: 14px; margin: 14px 0; }
+  .step { flex: 1; background: var(--panel); border: 2px solid var(--accent); border-radius: 14px; padding: 16px; text-align: center; }
+  .step b { display: block; font-size: 26px; color: var(--accent); font-family: Consolas, monospace; }
+  .step span { font-size: 17px; color: var(--muted); }
+  .arrow { font-size: 32px; color: var(--muted); }
+
+  .cover { justify-content: center; }
+  .cover h1 span { color: var(--accent); }
+  .cover p { font-size: 28px; color: var(--muted); margin-top: 18px; }
+  .agenda { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .agenda .card { display: flex; gap: 16px; align-items: center; }
+  .agenda .num { font-size: 40px; font-weight: 800; color: var(--accent); }
+  .agenda b { font-size: 24px; display: block; } .agenda span { color: var(--muted); font-size: 18px; }
+
+  /* Rodapé e controles */
+  #bar { position: absolute; left: 0; bottom: 0; height: 5px; background: var(--accent); width: 0; transition: width .25s; z-index: 5; }
+  #hud { position: absolute; right: 24px; bottom: 14px; font-size: 16px; color: var(--muted); z-index: 5; display: flex; gap: 14px; align-items: center; }
+  #hud button { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 8px;
+    padding: 4px 12px; font-size: 16px; cursor: pointer; }
+  #hud button:hover { border-color: var(--accent); }
+  #brand { position: absolute; left: 72px; bottom: 14px; font-size: 15px; color: var(--muted); z-index: 5; }
+
+  @media print {
+    html, body { overflow: visible; background: #fff; }
+    #stage { position: static; transform: none !important; width: auto; height: auto; box-shadow: none; }
+    .slide { display: flex !important; position: relative; width: 1280px; height: 720px; page-break-after: always; animation: none; }
+    #hud, #bar, #brand { display: none; }
+    @page { size: 1280px 720px; margin: 0; }
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+
+<!-- 1. CAPA -->
+<section class="slide cover">
+  <div class="tag">Aula de revisão</div>
+  <h1>CODING<br><span>2ª Avaliação</span></h1>
+  <p>DOM · TypeScript · Código limpo · Uso de IA · Git, README e publicação</p>
+  <p style="font-size:20px">Use as setas ← → para navegar · F para tela cheia</p>
+</section>
+
+<!-- 2. AGENDA -->
+<section class="slide">
+  <div class="tag">Roteiro</div>
+  <h2>O que vamos revisar</h2>
+  <div class="agenda">
+    <div class="card"><div class="num">1</div><div><b>DOM</b><span>selecionar, alterar, criar, remover, classes, eventos, formulários</span></div></div>
+    <div class="card"><div class="num">2</div><div><b>TypeScript e lógica</b><span>tipos, compilação, funções, laços, retorno</span></div></div>
+    <div class="card"><div class="num">3</div><div><b>Código limpo</b><span>nomes, SRP, retorno antecipado</span></div></div>
+    <div class="card"><div class="num">4</div><div><b>Uso de IA</b><span>validar, responsabilidade, dados pessoais</span></div></div>
+    <div class="card"><div class="num">5</div><div><b>Git, README e deploy</b><span>fluxo, .gitignore, .env, nuvem, CD</span></div></div>
+    <div class="card"><div class="num">6</div><div><b>Como resolver a prova</b><span>afirmações I, II, III · asserção e razão · saída de código</span></div></div>
+  </div>
+</section>
+
+<!-- ============ DOM ============ -->
+<section class="slide">
+  <div class="tag">1 · DOM</div>
+  <h2>O que é o DOM?</h2>
+  <div class="cols c2">
+    <div>
+      <p><b>Document Object Model</b>: a representação da página HTML como uma <b>árvore de objetos</b> que o JavaScript/TypeScript consegue ler e modificar.</p>
+      <ul>
+        <li>Cada tag vira um <b>nó (elemento)</b>.</li>
+        <li>O navegador cria a árvore ao carregar a página.</li>
+        <li>Alterar o DOM muda <b>o que o usuário vê</b>, sem recarregar.</li>
+      </ul>
+    </div>
+    <pre><code>document
+ └─ body
+     ├─ <span class="f">p#saldo</span>     "R$ 150,00"
+     ├─ <span class="f">ol#compras</span>
+     │    ├─ li  "Arroz"
+     │    └─ li  "Feijão"
+     └─ <span class="f">button#curtir</span> "Curtir"</code></pre>
+  </div>
+  <div class="tip"><b>Ideia central:</b> 3 passos sempre se repetem → <b>achar</b> o elemento, <b>mudar</b> algo nele, <b>reagir</b> a eventos.</div>
+</section>
+
+<section class="slide">
+  <div class="tag">1 · DOM · Seleção</div>
+  <h2>Selecionar elementos</h2>
+  <pre><code><span class="c">&lt;p id="saldo"&gt;R$ 150,00&lt;/p&gt;</span>
+
+<span class="k">const</span> saldo = document.<span class="f">getElementById</span>(<span class="s">"saldo"</span>);</code></pre>
+  <div class="cols c2">
+    <div class="card ok"><h3>Busca</h3><p><code>getElementById("id")</code> recebe o valor do atributo <code>id</code> (sem <code>#</code>) e devolve <b>o elemento</b>.</p></div>
+    <div class="card"><h3>Em TypeScript</h3><p>Pode devolver <code>null</code>. Use <i>type assertion</i> para o tipo certo:</p>
+      <pre style="font-size:17px"><code><span class="k">const</span> c = document.getElementById(<span class="s">"cidade"</span>)
+  <span class="k">as</span> HTMLInputElement;</code></pre></div>
+  </div>
+  <div class="warn"><b>Pegadinha:</b> <code>createElement</code> cria, <code>appendChild</code> insere, <code>removeChild</code> remove, <code>addEventListener</code> registra evento. Só <code>getElementById</code> <b>busca</b>.</div>
+  <div class="qref">Questões relacionadas: <b>1</b></div>
+</section>
+
+<section class="slide">
+  <div class="tag">1 · DOM · Conteúdo</div>
+  <h2>Alterar texto, remover e classes CSS</h2>
+  <table>
+    <tr><th>Objetivo</th><th>Instrução</th></tr>
+    <tr><td>Trocar o texto exibido</td><td><code>aviso.textContent = "Inscrições abertas";</code></td></tr>
+    <tr><td>Remover o próprio elemento</td><td><code>cartao.remove();</code></td></tr>
+    <tr><td>Adicionar classe (mantém as outras)</td><td><code>menu.classList.add("aberto");</code></td></tr>
+    <tr><td>Retirar uma classe</td><td><code>menu.classList.remove("aberto");</code></td></tr>
+    <tr><td>Alternar classe (liga/desliga)</td><td><code>menu.classList.toggle("aberto");</code></td></tr>
+  </table>
+  <div class="warn"><b>Cuidado:</b> <code>id</code> só muda o identificador. <code>classList.add</code> <b>acrescenta</b>; atribuir <code>className</code> ou <code>textContent</code> <b>substitui</b>.</div>
+  <div class="qref">Questões relacionadas: <b>2, 21, 22</b></div>
+</section>
+
+<section class="slide">
+  <div class="tag">1 · DOM · Criação</div>
+  <h2>Criar e inserir elementos</h2>
+  <div class="cols c2">
+    <pre style="font-size:19px"><code><span class="k">const</span> compras = document
+  .getElementById(<span class="s">"compras"</span>)
+  <span class="k">as</span> HTMLOListElement;
+
+<span class="k">for</span> (<span class="k">const</span> produto <span class="k">of</span>
+     [<span class="s">"Arroz"</span>,<span class="s">"Feijão"</span>,<span class="s">"Café"</span>]) {
+  <span class="k">const</span> linha =
+    document.<span class="f">createElement</span>(<span class="s">"li"</span>);
+  linha.textContent = produto;
+  compras.<span class="f">appendChild</span>(linha);
+}
+console.log(compras.children.length); <span class="c">// 3</span></code></pre>
+    <div>
+      <h3>Receita em 3 passos</h3>
+      <ul>
+        <li><b>createElement</b>: cria o nó (ainda invisível).</li>
+        <li><b>textContent</b>: define o conteúdo.</li>
+        <li><b>appendChild</b>: coloca na página.</li>
+      </ul>
+      <div class="tip">Cada volta do laço cria um <b>novo</b> <code>li</code>. Resultado: <b>3 itens na lista</b> e console exibe <b>3</b>.</div>
+      <div class="card" style="margin-top:12px"><p><code>children.length</code> conta os filhos diretos.</p></div>
+    </div>
+  </div>
+  <div class="qref">Questões relacionadas: <b>3</b></div>
+</section>
+
+<section class="slide">
+  <div class="tag">1 · DOM · Criação</div>
+  <h2>Inserir sem perder eventos</h2>
+  <div class="cols c2">
+    <div class="card ok"><h3>✔ appendChild</h3>
+      <p>Acrescenta um nó <b>sem reconstruir</b> os existentes. O botão e seu evento de clique <b>continuam funcionando</b>.</p>
+      <pre style="font-size:18px"><code><span class="k">const</span> p = document.createElement(<span class="s">"p"</span>);
+p.textContent = <span class="s">"Novo aviso"</span>;
+div.appendChild(p);</code></pre></div>
+    <div class="card bad"><h3>✘ innerHTML / textContent na div</h3>
+      <p>Atribuir um novo valor <b>substitui todos os filhos</b>. O botão antigo é destruído e o novo (recriado do texto) <b>não tem o evento</b>.</p>
+      <pre style="font-size:18px"><code>div.innerHTML = <span class="s">"&lt;p&gt;Novo&lt;/p&gt;"</span>; <span class="c">// apaga o botão</span></code></pre></div>
+  </div>
+  <div class="tip"><b>Regra:</b> para <b>acrescentar</b>, use <code>createElement</code> + <code>appendChild</code>. Para <b>trocar tudo</b>, aí sim <code>innerHTML</code>/<code>textContent</code>.</div>
+  <div class="qref">Questões relacionadas: <b>6</b></div>
+</section>
+
+<section class="slide">
+  <div class="tag">1 · DOM · Eventos</div>
+  <h2>Eventos: reagir ao usuário</h2>
+  <pre><code>botao.<span class="f">addEventListener</span>(<span class="s">"click"</span>, enviar);
+<span class="c">//                  └─ evento   └─ função a executar</span></code></pre>
+  <div class="cols c2">
+    <div>
+      <ul>
+        <li>1º argumento: <b>nome do evento</b> (<code>"click"</code>, <code>"input"</code>, <code>"submit"</code>).</li>
+        <li>2º argumento: a <b>função</b> (passada <b>sem parênteses</b>) ou uma arrow function.</li>
+        <li>A função roda <b>a cada</b> vez que o evento ocorre.</li>
+      </ul>
+    </div>
+    <div class="card bad"><h3>Erros comuns</h3>
+      <p><code>enviar()</code> com parênteses executa <b>na hora</b>, não no clique.<br>
+      <code>botao.textContent = enviar</code> não registra evento.</p></div>
+  </div>
+  <div class="qref">Questões relacionadas: <b>4, 5, 23</b></div>
+</section>
+
+<section class="slide">
+  <div class="tag">1 · DOM · Eventos</div>
+  <h2>Escopo e estado: onde a variável vive?</h2>
+  <div class="cols c2">
+    <pre style="font-size:19px"><code><span class="k">let</span> curtidas = <span class="n">10</span>;   <span class="c">// FORA da função</span>
+
+curtir.addEventListener(<span class="s">"click"</span>, () =&gt; {
+  curtidas = curtidas + <span class="n">1</span>;
+  console.log(curtidas);
+});</code></pre>
+    <div>
+      <h3>Dois cliques → console</h3>
+      <table>
+        <tr><th>Clique</th><th>curtidas</th><th>Exibe</th></tr>
+        <tr><td>1º</td><td>10 → 11</td><td><b>11</b></td></tr>
+        <tr><td>2º</td><td>11 → 12</td><td><b>12</b></td></tr>
+      </table>
+      <div class="tip">Declarada <b>fora</b>, a variável <b>mantém o valor</b> entre os cliques. Se estivesse <b>dentro</b> da função, reiniciaria a cada clique.</div>
+    </div>
+  </div>
+  <div class="qref">Questões relacionadas: <b>5</b></div>
+</section>
+
+<section class="slide">
+  <div class="tag">1 · DOM · Formulários</div>
+  <h2>Campos de formulário: <code>value</code></h2>
+  <div class="cols c2">
+    <pre style="font-size:18px"><code><span class="c">&lt;input id="nome" value="Ana"&gt;
+&lt;button id="ler"&gt;Ler&lt;/button&gt;</span>
+
+<span class="k">const</span> nome = document.getElementById(<span class="s">"nome"</span>)
+  <span class="k">as</span> HTMLInputElement;
+<span class="k">const</span> ler  = document.getElementById(<span class="s">"ler"</span>)
+  <span class="k">as</span> HTMLButtonElement;
+
+ler.addEventListener(<span class="s">"click"</span>, () =&gt;
+  console.log(nome.value));</code></pre>
+    <div>
+      <ul>
+        <li><code>value</code> devolve o <b>conteúdo atual</b> do campo.</li>
+        <li>O atributo <code>value="Olinda"</code> é só o <b>valor inicial</b>; se ninguém digitou, é ele que aparece.</li>
+        <li>O valor é lido <b>no momento da execução</b> da linha, não no carregamento.</li>
+      </ul>
+      <div class="tip">Usuário apaga, digita “Bia” e clica → console exibe <b>Bia</b>.<br>Ler logo ao carregar → <b>Ana</b>.</div>
+      <div class="warn"><code>value</code> é sempre <b>string</b>, mesmo em campo numérico.</div>
+    </div>
+  </div>
+  <div class="qref">Questões relacionadas: <b>7, 23</b></div>
+</section>
+
+<!-- ============ TYPESCRIPT ============ -->
+<section class="slide">
+  <div class="tag">2 · TypeScript</div>
+  <h2>Tipos: o que o TypeScript verifica</h2>
+  <div class="cols c2">
+    <pre style="font-size:19px"><code><span class="k">let</span> quantidade: <span class="f">number</span> = <span class="n">3</span>;
+quantidade = <span class="s">"três"</span>;  <span class="c">// ✘ ERRO</span>
+
+<span class="k">function</span> dobrar(n: <span class="f">number</span>): <span class="f">number</span> {
+  <span class="k">return</span> n * <span class="n">2</span>;
+}
+dobrar(<span class="s">"5"</span>);          <span class="c">// ✘ ERRO</span></code></pre>
+    <div>
+      <ul>
+        <li>Tipos básicos: <code>number</code>, <code>string</code>, <code>boolean</code>, <code>number[]</code>.</li>
+        <li>O compilador <b>não converte</b> nem <b>ignora</b>: ele <b>aponta erro de tipo</b>.</li>
+        <li>Vale para <b>variáveis</b>, <b>parâmetros</b> e <b>retorno</b> de funções.</li>
+        <li>O erro aparece <b>antes de executar</b> o programa.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="qref">Questões relacionadas: <b>9, 24</b></div>
+</section>
+
+<section class="slide">
+  <div class="tag">2 · TypeScript</div>
+  <h2>Compilação: do .ts ao navegador</h2>
+  <div class="flow">
+    <div class="step"><b>app.ts</b><span>você escreve</span></div><div class="arrow">→</div>
+    <div class="step"><b>tsc</b><span>verifica tipos e compila</span></div><div class="arrow">→</div>
+    <div class="step"><b>app.js</b><span>JavaScript gerado</span></div><div class="arrow">→</div>
+    <div class="step"><b>Navegador</b><span>executa o .js</span></div>
+  </div>
+  <div class="cols c3">
+    <div class="card ok"><h3>I</h3><p><code>tsc</code> compila <code>.ts</code> e gera <code>.js</code>.</p></div>
+    <div class="card ok"><h3>II</h3><p>O navegador executa o <b>JavaScript gerado</b>, não o <code>.ts</code>.</p></div>
+    <div class="card ok"><h3>III</h3><p>Checar tipos ajuda a achar erros <b>antes</b> de rodar.</p></div>
+  </div>
+  <div class="tip"><b>No HTML:</b> o <code>&lt;script src&gt;</code> aponta para o arquivo <b>.js</b> compilado.</div>
+  <div class="qref">Questões relacionadas: <b>10</b></div>
+</section>
+
+<section class="slide">
+  <div class="tag">2 · TypeScript · Lógica</div>
+  <h2>Ler código: retorno antecipado e laços</h2>
+  <div class="cols c2">
+    <div>
+      <pre style="font-size:17px"><code><span class="k">function</span> taxaEntrega(b: string): number {
+  <span class="k">if</span> (b === <span class="s">"Centro"</span>) <span class="k">return</span> <span class="n">5</span>;
+  <span class="k">if</span> (b === <span class="s">"Carmo"</span>)  <span class="k">return</span> <span class="n">8</span>;
+  <span class="k">return</span> <span class="n">12</span>;
+}
+taxaEntrega(<span class="s">"Carmo"</span>)     <span class="c">// 8</span>
+taxaEntrega(<span class="s">"Varadouro"</span>) <span class="c">// 12</span></code></pre>
+      <p style="font-size:20px"><code>return</code> <b>encerra</b> a função na hora: o resto não é lido.</p>
+    </div>
+    <div>
+      <pre style="font-size:17px"><code><span class="k">const</span> notas: number[] = [<span class="n">6</span>, <span class="n">8</span>, <span class="n">10</span>];
+<span class="k">let</span> soma = <span class="n">0</span>;
+<span class="k">for</span> (<span class="k">const</span> nota <span class="k">of</span> notas) {
+  soma += nota;       <span class="c">// 6 → 14 → 24</span>
+}
+console.log(soma / notas.length);
+<span class="c">// 24 / 3 = 8</span></code></pre>
+      <p style="font-size:20px"><b>Método:</b> faça o <b>teste de mesa</b>: anote o valor de cada variável a cada passo.</p>
+    </div>
+  </div>
+  <div class="qref">Questões relacionadas: <b>8, 25</b></div>
+</section>
+
+<!-- ============ CÓDIGO LIMPO ============ -->
+<section class="slide">
+  <div class="tag">3 · Código limpo</div>
+  <h2>Nomes que revelam a intenção</h2>
+  <div class="cols c2">
+    <div class="card bad"><h3>✘ Evite</h3>
+      <p><code>x</code>, <code>pt</code>, <code>dado1</code>, <code>variavel</code><br><code>fazer()</code>, <code>calc()</code>, <code>processar()</code>, <code>executar2()</code></p>
+      <p class="muted" style="font-size:18px">Abreviações e nomes genéricos obrigam o leitor a adivinhar.</p></div>
+    <div class="card ok"><h3>✔ Prefira</h3>
+      <p><code>precoTotalCompra</code><br><code>calcularDescontoPedido()</code></p>
+      <p class="muted" style="font-size:18px">Variável = <b>substantivo</b> (o que é).<br>Função = <b>verbo + objeto</b> (o que faz).</p></div>
+  </div>
+  <div class="tip">Um nome bom <b>dispensa comentário</b>. Padrão em TS/JS: <b>camelCase</b>.</div>
+  <div class="qref">Questões relacionadas: <b>12, 27</b></div>
+</section>
+
+<section class="slide">
+  <div class="tag">3 · Código limpo</div>
+  <h2>Responsabilidade Única (SRP)</h2>
+  <div class="cols c2">
+    <div class="card bad"><h3>✘ Faz tudo</h3>
+      <pre style="font-size:18px"><code><span class="k">function</span> emitirBoleto() {
+  <span class="c">// calcula juros</span>
+  <span class="c">// monta o PDF</span>
+  <span class="c">// grava no banco</span>
+}</code></pre></div>
+    <div class="card ok"><h3>✔ Uma função, um motivo</h3>
+      <pre style="font-size:18px"><code>calcularJuros()
+gerarPdf()
+registrarCobranca()</code></pre></div>
+  </div>
+  <div class="tip"><b>SRP:</b> cada função/módulo deve ter <b>um único motivo para mudar</b>. Juros, PDF e banco mudam por razões diferentes → ficam <b>separados</b>.</div>
+  <div class="warn">Juntar mais tarefas (ex.: e-mail), usar nome curto, só comentar ou usar variáveis globais <b>não resolve</b> o SRP.</div>
+  <div class="qref">Questões relacionadas: <b>11</b></div>
+</section>
+
+<section class="slide">
+  <div class="tag">3 · Código limpo</div>
+  <h2>Retorno antecipado (guard clause)</h2>
+  <div class="cols c2">
+    <div class="card bad"><h3>✘ Aninhado</h3>
+      <pre style="font-size:17px"><code><span class="k">if</span> (nome) {
+  <span class="k">if</span> (email) {
+    <span class="k">if</span> (idade &gt;= <span class="n">18</span>) {
+      salvar();
+    }
+  }
+}</code></pre></div>
+    <div class="card ok"><h3>✔ Casos inválidos primeiro</h3>
+      <pre style="font-size:17px"><code><span class="k">if</span> (!nome)  <span class="k">return</span>;
+<span class="k">if</span> (!email) <span class="k">return</span>;
+<span class="k">if</span> (idade &lt; <span class="n">18</span>) <span class="k">return</span>;
+
+salvar();  <span class="c">// fluxo normal</span></code></pre></div>
+  </div>
+  <div class="tip">Trate o que está <b>errado</b> primeiro e saia da função; o caminho feliz fica no final, <b>sem aninhamento</b>.</div>
+  <div class="qref">Questões relacionadas: <b>26</b></div>
+</section>
+
+<!-- ============ IA ============ -->
+<section class="slide">
+  <div class="tag">4 · Uso de IA</div>
+  <h2>IA é ferramenta de apoio, não garantia</h2>
+  <div class="cols c3">
+    <div class="card"><h3>1. Validar</h3><p>Antes de integrar: <b>ler e compreender</b>, <b>testar</b> com entradas válidas e inválidas e <b>corrigir</b> o que precisar.</p></div>
+    <div class="card"><h3>2. Responsabilidade</h3><p>Quem <b>integra e entrega</b> o código responde por qualidade, segurança e adequação. “A IA gerou” não é desculpa.</p></div>
+    <div class="card"><h3>3. Dados pessoais</h3><p><b>Não envie</b> nomes, CPFs ou dados de clientes. Troque por <b>dados fictícios</b> e siga a política da empresa.</p></div>
+  </div>
+  <div class="warn"><b>Nunca vale:</b> copiar sem ler · publicar e esperar reclamações · pedir à própria IA que “garanta” · apagar a conversa depois de enviar dados · enviar só os CPFs.</div>
+  <div class="qref">Questões relacionadas: <b>13, 14, 15, 28</b></div>
+</section>
+
+<!-- ============ GIT ============ -->
+<section class="slide">
+  <div class="tag">5 · Git</div>
+  <h2>Fluxo de trabalho: add → commit → push</h2>
+  <div class="flow">
+    <div class="step"><b>git add</b><span>seleciona as alterações</span></div><div class="arrow">→</div>
+    <div class="step"><b>git commit</b><span>registra no histórico <u>local</u></span></div><div class="arrow">→</div>
+    <div class="step"><b>git push</b><span>envia ao repositório <u>remoto</u></span></div>
+  </div>
+  <div class="cols c2">
+    <div class="card"><h3>Outros comandos</h3>
+      <p><code>git init</code>: cria um repositório<br><code>git clone</code>: copia um remoto<br><code>git status</code>: mostra o estado</p></div>
+    <div class="card"><h3>Lembrete</h3><p>Commit <b>sem push</b> fica só no seu computador. Ninguém mais vê.</p></div>
+  </div>
+  <div class="qref">Questões relacionadas: <b>16, 19</b></div>
+</section>
+
+<section class="slide">
+  <div class="tag">5 · Git e segurança</div>
+  <h2>.gitignore, .env e package.json</h2>
+  <table>
+    <tr><th>Arquivo / comando</th><th>Papel</th></tr>
+    <tr><td><code>.gitignore</code></td><td>Lista o que o Git <b>não deve versionar</b>: <code>node_modules</code>, <code>.env</code></td></tr>
+    <tr><td><code>.env</code></td><td>Guarda <b>senhas e chaves</b>. Deve estar no <code>.gitignore</code></td></tr>
+    <tr><td><code>package.json</code></td><td>Descreve <b>dependências e scripts</b>. <b>Nunca</b> se apaga antes de publicar</td></tr>
+    <tr><td><code>npm install</code></td><td>Após clonar, <b>baixa as dependências</b> do projeto</td></tr>
+  </table>
+  <div class="warn"><b>Pegadinha:</b> adicionar um arquivo ao <code>.gitignore</code> <b>não apaga</b> o que já foi enviado em commits anteriores. Ele só impede o rastreamento de arquivos ainda <b>não versionados</b>.</div>
+  <div class="qref">Questões relacionadas: <b>18, 29</b></div>
+</section>
+
+<section class="slide">
+  <div class="tag">5 · Publicação</div>
+  <h2>README, nuvem e deploy contínuo</h2>
+  <div class="cols c3">
+    <div class="card"><h3>README.md</h3>
+      <p>Para ensinar a rodar: <b>pré-requisitos</b> + <b>comandos</b> de instalação e execução. Inclua o <b>link</b> da versão publicada e a <b>descrição</b>.</p>
+      <p class="muted" style="font-size:18px">Nunca: senhas, <code>node_modules</code>, todos os commits, cópia do código.</p></div>
+    <div class="card"><h3>Hospedagem em nuvem</h3>
+      <p>Para outra pessoa usar pelo navegador: <b>publicar</b> em um serviço de hospedagem e compartilhar a <b>URL</b>.</p>
+      <p class="muted" style="font-size:18px">Commit local, cópia de pasta ou arquivo compactado não saem do seu PC.</p></div>
+    <div class="card"><h3>Deploy contínuo (CD)</h3>
+      <p>Serviço ligado à <code>main</code>: o <code>git push</code> dispara <b>build e publicação automáticos</b> da nova versão.</p></div>
+  </div>
+  <div class="tip"><b>Para o recrutador:</b> link da aplicação no ar + README que explica o projeto.</div>
+  <div class="qref">Questões relacionadas: <b>16, 17, 20, 30</b></div>
+</section>
+
+<!-- ============ ESTRATÉGIAS ============ -->
+<section class="slide">
+  <div class="tag">6 · Estratégia de prova</div>
+  <h2>Tipos de questão e como atacar</h2>
+  <div class="cols c3">
+    <div class="card"><h3>Saída de código</h3>
+      <p>Faça <b>teste de mesa</b>. Observe o escopo das variáveis, quando o <code>return</code> encerra e quando o <code>value</code> é lido.</p></div>
+    <div class="card"><h3>Afirmações I, II, III</h3>
+      <p>Julgue <b>cada uma separadamente</b> (V ou F) e só então procure a alternativa. Desconfie de “sempre”, “apenas”, “apague”.</p></div>
+    <div class="card"><h3>Asserção e razão</h3>
+      <p>1) I é verdadeira? 2) II é verdadeira? 3) Se ambas, o <b>PORQUE</b> explica a I? Se não, “verdadeiras, mas não justifica”.</p></div>
+  </div>
+  <div class="tip"><b>Eliminação:</b> nas questões de DOM, descarte alternativas com o verbo errado (criar ≠ buscar ≠ inserir ≠ remover ≠ evento).</div>
+</section>
+
+<section class="slide">
+  <div class="tag">Resumo</div>
+  <h2>Cola rápida para a prova</h2>
+  <table style="font-size:19px">
+    <tr><th>Tema</th><th>Lembre-se</th></tr>
+    <tr><td>DOM</td><td><code>getElementById</code> busca · <code>textContent</code> texto · <code>createElement</code>+<code>appendChild</code> insere · <code>remove()</code> · <code>classList.add</code> · <code>addEventListener("click", fn)</code> · <code>.value</code></td></tr>
+    <tr><td>TypeScript</td><td>Erro de tipo na <b>compilação</b> · <code>tsc</code> gera JS · navegador roda o <b>JS</b></td></tr>
+    <tr><td>Código limpo</td><td>Nome descritivo · SRP (um motivo para mudar) · retorno antecipado</td></tr>
+    <tr><td>IA</td><td>Ler, testar, corrigir · quem integra responde · sem dados pessoais</td></tr>
+    <tr><td>Git / deploy</td><td><code>add → commit → push</code> · <code>.env</code> no <code>.gitignore</code> · <code>npm install</code> · README com link · push na <code>main</code> = deploy</td></tr>
+  </table>
+</section>
+
+<section class="slide cover">
+  <div class="tag">Hora de praticar</div>
+  <h1>Agora é com você 🚀</h1>
+  <p>Abra o simulado (<code>index.html</code>), responda as questões e use o gabarito comentado para fechar as lacunas.</p>
+  <p style="font-size:20px">Dica: depois de errar, explique com suas palavras por que cada alternativa estava errada.</p>
+</section>
+
+<div id="bar"></div>
+<div id="brand">Revisão CODING · 2ª Avaliação</div>
+<div id="hud"><span id="count"></span><button id="prev" title="Anterior">←</button><button id="next" title="Próximo">→</button><button id="full" title="Tela cheia (F)">⛶</button></div>
+</div>
+
+<script>
+(function () {
+  const stage = document.getElementById('stage');
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const bar = document.getElementById('bar'), count = document.getElementById('count');
+  let i = Math.max(0, Math.min(slides.length - 1, (parseInt(location.hash.slice(1)) || 1) - 1));
+
+  function show(n) {
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((s, k) => s.classList.toggle('active', k === i));
+    bar.style.width = ((i + 1) / slides.length * 100) + '%';
+    count.textContent = (i + 1) + ' / ' + slides.length;
+    history.replaceState(null, '', '#' + (i + 1));
+  }
+  function fit() {
+    const k = Math.min(innerWidth / 1280, innerHeight / 720);
+    stage.style.transform = 'translate(-50%,-50%) scale(' + k + ')';
+  }
+  function full() {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
+  }
+  addEventListener('resize', fit);
+  addEventListener('keydown', e => {
+    if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); show(i + 1); }
+    else if (['ArrowLeft', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); show(i - 1); }
+    else if (e.key === 'Home') show(0);
+    else if (e.key === 'End') show(slides.length - 1);
+    else if (e.key.toLowerCase() === 'f') full();
+  });
+  document.getElementById('prev').onclick = () => show(i - 1);
+  document.getElementById('next').onclick = () => show(i + 1);
+  document.getElementById('full').onclick = full;
+  stage.addEventListener('click', e => { if (!e.target.closest('#hud')) show(i + (e.clientX > innerWidth / 2 ? 1 : -1)); });
+  fit(); show(i);
+})();
+</script>
+</body>
+</html>
